@@ -10,6 +10,10 @@ A zero-dependency classroom kit for a 2-hour Communication & Collaboration sessi
 | --- | --- |
 | ![Group terminal setup](figures/group-terminal.png) | ![Group terminal dealing](figures/group-terminal-deal.png) |
 
+**小组端 · 排序工作台 Sorting board**（已放 6 / 29 张；点卡背 → 点格子插入，后面自动后移）
+
+![Group terminal sorting board](figures/group-terminal-board.png)
+
 ## 快速开始 · Quick start
 
 1. 下载或克隆本仓库（Download the repo）。
