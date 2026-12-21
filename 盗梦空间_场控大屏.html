@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>盗梦空间 · 场控大屏 · 沟通与协作课堂</title>
+<style>
+  :root{
+    --bg:#0b1026; --bg2:#141b3d; --line:#2e3a72; --card:#141b3d;
+    --vio:#8b5cf6; --cyan:#22d3ee; --gold:#fbbf24; --green:#34d399; --red:#fb7185;
+    --txt:#e8ecff; --dim:#9aa4cc;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    background:radial-gradient(1400px 900px at 75% -10%, #2a2060 0%, transparent 55%),
+               radial-gradient(1200px 800px at -10% 115%, #10335c 0%, transparent 52%),
+               var(--bg);
+    color:var(--txt); min-height:100vh;
+  }
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:
+      radial-gradient(1.2px 1.2px at 10% 20%, #fff8 50%, transparent 51%),
+      radial-gradient(1px 1px at 30% 70%, #fff6 50%, transparent 51%),
+      radial-gradient(1.4px 1.4px at 52% 14%, #fff7 50%, transparent 51%),
+      radial-gradient(1px 1px at 72% 44%, #fff5 50%, transparent 51%),
+      radial-gradient(1.6px 1.6px at 88% 80%, #fff8 50%, transparent 51%),
+      radial-gradient(1px 1px at 44% 90%, #fff4 50%, transparent 51%);}
+  .layout{position:relative;z-index:1;display:grid;grid-template-columns:230px 1fr 320px;gap:16px;
+    max-width:1500px;margin:0 auto;padding:16px 18px 26px;min-height:100vh}
+  header.top{grid-column:1/4;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:2px 2px 4px}
+  .logo{font-size:24px;font-weight:800;
+    background:linear-gradient(90deg,var(--cyan),var(--vio),var(--gold));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .badge{font-size:12px;padding:4px 10px;border:1px solid var(--line);border-radius:99px;color:var(--dim)}
+  .badge b{color:var(--txt)}
+  .spacer{flex:1}
+  .btn{appearance:none;border:1px solid var(--line);background:linear-gradient(180deg,#232d63,#1a2350);
+    color:var(--txt);padding:9px 16px;border-radius:11px;font-size:14px;font-weight:600;cursor:pointer;transition:.15s}
+  .btn:hover{transform:translateY(-1px);border-color:var(--vio)}
+  .btn.primary{background:linear-gradient(135deg,#7c3aed,#4f46e5);border-color:#8b5cf6}
+  .btn.gold{background:linear-gradient(135deg,#b45309,#92400e);border-color:var(--gold);color:#ffe9b0}
+  .btn.ghost{background:transparent}
+  .btn.small{padding:6px 12px;font-size:13px;border-radius:9px}
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+  /* 左栏阶段导航 */
+  aside.rail{display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 120px);overflow:auto;padding-right:4px}
+  .rail h3{margin:4px 0 8px;font-size:13px;color:var(--dim);letter-spacing:1px}
+  .pitem{display:flex;gap:10px;align-items:center;padding:9px 11px;border:1px solid transparent;border-radius:11px;
+    cursor:pointer;color:var(--dim);transition:.15s}
+  .pitem:hover{background:#141b3d88}
+  .pitem .ico{font-size:16px}
+  .pitem .nm{font-size:13px;font-weight:700;line-height:1.25}
+  .pitem .mn{font-size:11px;opacity:.7}
+  .pitem.cur{border-color:var(--vio);background:#1c1745;color:var(--txt);box-shadow:0 0 18px #8b5cf622}
+  .pitem.done{opacity:.55}
+  .pitem.done .nm::after{content:" ✓";color:var(--green)}
+  /* 中央舞台 */
+  main.stage{background:rgba(20,27,61,.8);border:1px solid var(--line);border-radius:20px;
+    padding:22px 26px 18px;min-height:600px;display:flex;flex-direction:column}
+  .stage-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .stage-title{font-size:26px;font-weight:900}
+  .stage-sub{color:var(--dim);font-size:14px}
+  .timer-big{font-size:72px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--cyan);
+    text-align:center;margin:12px 0 4px;letter-spacing:2px}
+  .timer-big.warn{color:var(--gold)}
+  .timer-big.danger{color:var(--red);animation:pulse .8s infinite}
+  @keyframes pulse{50%{opacity:.55}}
+  .timer-ctl{display:flex;gap:10px;justify-content:center;margin-bottom:8px}
+  .teach{flex:1;margin-top:8px}
+  .teach .blk{background:#101638;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin:10px 0}
+  .teach .blk h4{margin:0 0 8px;font-size:15px;color:var(--cyan)}
+  .teach .blk p,.teach .blk li{font-size:15px;line-height:1.85;color:#dfe5ff;margin:4px 0}
+  .teach .blk b{color:var(--gold)}
+  .teach table{width:100%;border-collapse:collapse;margin:6px 0}
+  .teach td,.teach th{border:1px solid var(--line);padding:7px 10px;font-size:14px;text-align:left}
+  .teach th{background:#1a2350;color:var(--cyan)}
+  details.notes{margin-top:10px;background:#0f1533;border:1px dashed var(--line);border-radius:12px;padding:10px 14px}
+  details.notes summary{cursor:pointer;color:var(--gold);font-weight:700;font-size:14px}
+  details.notes div{margin-top:8px;color:var(--dim);font-size:14px;line-height:1.9}
+  .stage-foot{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+  /* 右栏工具 */
+  aside.tools{display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 120px);overflow:auto;padding-right:4px}
+  .tool{background:rgba(20,27,61,.8);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+  .tool h3{margin:0 0 10px;font-size:14px;color:var(--cyan);letter-spacing:.5px}
+  .lb-row{display:flex;gap:8px;align-items:center;margin:6px 0}
+  .lb-row .nm{flex:1.2;min-width:0}
+  .lb-row .sc{width:76px}
+  .lb-row input{width:100%;background:#0f1533;border:1px solid var(--line);color:var(--txt);
+    padding:7px 9px;border-radius:8px;font-size:13px;outline:none}
+  .lb-row input:focus{border-color:var(--cyan)}
+  .lb-bar{height:9px;background:#0f1533;border-radius:6px;overflow:hidden;margin:2px 0 2px}
+  .lb-pct{font-size:11px;color:var(--dim);text-align:right;margin-bottom:8px}
+  .lb-row .btn.small{padding:4px 8px;font-size:12px;border-radius:8px}
+  .lb-bar i{display:block;height:100%;width:0;border-radius:6px;
+    background:linear-gradient(90deg,var(--vio),var(--cyan));transition:width .6s}
+  .lb-row.top .nm input{color:var(--gold);font-weight:800}
+  .modal-mask{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:80}
+  .modal{background:#151d44;border:1px solid var(--line);border-radius:20px;padding:30px 34px;max-width:640px;width:92%;text-align:center}
+  .modal h2{margin:0 0 8px;font-size:24px}
+  .event-text{font-size:22px;font-weight:800;color:var(--gold);line-height:1.7;margin:18px 0}
+  .slot-name{font-size:52px;font-weight:900;color:var(--cyan);margin:16px 0;min-height:70px;
+    font-variant-numeric:tabular-nums}
+  .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:90}
+  .cf{position:absolute;width:10px;height:16px;top:-20px;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
+  #toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(20px);
+    background:#1e2760;border:1px solid var(--vio);padding:11px 20px;border-radius:11px;opacity:0;transition:.25s;z-index:100;font-weight:700}
+  #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+  .kbd{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+  textarea.roster{width:100%;height:88px;background:#0f1533;border:1px solid var(--line);color:var(--txt);
+    border-radius:9px;padding:8px 10px;font-size:13px;outline:none;resize:vertical}
+  /* 计时模式(纯大数字) */
+  #timerMode{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;
+    background:radial-gradient(1200px 800px at 70% -10%, #241a55 0%, transparent 55%),
+               radial-gradient(1000px 700px at -10% 110%, #0e2f52 0%, transparent 50%),
+               #0b1026}
+  #timerMode.hidden{display:none !important}
+  .tm-stage{font-size:2.2vw;color:var(--dim);letter-spacing:.25em}
+  .tm-digits{font-variant-numeric:tabular-nums;font-weight:900;font-size:min(22vw,30vh);line-height:1;color:var(--cyan);text-shadow:0 0 60px #22d3ee55}
+  .tm-digits.warn{color:var(--gold);text-shadow:0 0 60px #fbbf2455}
+  .tm-digits.danger{color:var(--red);text-shadow:0 0 60px #fb718555}
+  .tm-ctl{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;opacity:.9}
+</style>
+</head>
+<body>
+<div class="layout">
+  <header class="top">
+    <div class="logo">盗梦空间 · 场控大屏</div>
+    <span class="badge">沟通与协作 · 2 小时课堂</span>
+    <span class="badge">阶段 <b id="phaseNo">1/10</b></span>
+    <span class="badge">总进度 <b id="totalClock">00:00</b></span>
+    <div class="spacer"></div>
+    <button class="btn small ghost" id="soundBtn">🔊 音效</button>
+    <button class="btn small" id="timerModeBtn" title="纯大数字倒计时，适合投给全班看时间">⏱ 计时模式</button>
+    <button class="btn small" id="fsBtn">⛶ 全屏</button>
+  </header>
+
+  <aside class="rail">
+    <h3>课堂流程</h3>
+    <div id="railBox"></div>
+  </aside>
+
+  <main class="stage">
+    <div class="stage-head">
+      <div class="stage-title" id="stageTitle">开场</div>
+      <div class="stage-sub" id="stageSub"></div>
+    </div>
+    <div class="timer-big" id="timerBig">05:00</div>
+    <div class="timer-ctl">
+      <button class="btn small" id="tStart">▶ 开始</button>
+      <button class="btn small" id="tPause">⏸ 暂停</button>
+      <button class="btn small" id="tReset">↺ 重置</button>
+      <button class="btn small ghost" id="tMinus">−1 分</button>
+      <button class="btn small ghost" id="tPlus">+1 分</button>
+    </div>
+    <div class="teach" id="teachBox"></div>
+    <details class="notes" id="notesBox">
+      <summary>🎤 主持提示(点击展开)</summary>
+      <div id="notesText"></div>
+    </details>
+    <div class="stage-foot">
+      <button class="btn ghost" id="prevBtn">← 上一阶段</button>
+      <button class="btn primary" id="nextBtn">下一阶段 →</button>
+    </div>
+  </main>
+
+  <aside class="tools">
+    <div class="tool">
+      <h3>🏆 组间排行榜（每组可选 29/31 张，按得分率比较）</h3>
+      <div id="lbBox"></div>
+      <div class="row" style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn small ghost" id="lbClear">清零</button>
+        <button class="btn small ghost" id="lbConfetti">🎉 撒花庆祝</button>
+      </div>
+    </div>
+    <div class="tool">
+      <h3>🎯 随机点名 / 抽组分享</h3>
+      <textarea class="roster" id="rosterBox">第1组
+第2组
+第3组
+第4组
+第5组
+第6组</textarea>
+      <button class="btn" id="pickBtn" style="width:100%;margin-top:8px">抽取一位(组)</button>
+    </div>
+    <div class="tool" style="font-size:12px;color:var(--dim);line-height:1.8">
+      <h3>⌨️ 快捷键</h3>
+      <span class="kbd">→</span> 下一阶段 &nbsp; <span class="kbd">←</span> 上一阶段<br>
+      <span class="kbd">空格</span> 开始/暂停计时
+    </div>
+  </aside>
+</div>
+
+<div id="toast"></div>
+
+<!-- 计时模式：铺满全屏的大数字倒计时 -->
+<div id="timerMode" class="hidden">
+  <div class="tm-stage" id="tmStage">阶段</div>
+  <div class="tm-digits" id="tmDigits">05:00</div>
+  <div class="tm-ctl">
+    <button class="btn small" id="tmStart">▶ 开始</button>
+    <button class="btn small" id="tmPause">⏸ 暂停</button>
+    <button class="btn small ghost" id="tmMinus">−1 分</button>
+    <button class="btn small ghost" id="tmPlus">+1 分</button>
+    <button class="btn small ghost" id="tmReset">↺ 重置</button>
+    <button class="btn small ghost" id="tmExit">✕ 退出计时模式（Esc）</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const LS = "dream_weaver_host_v1";
+
+/* ================= 课堂流程(10 阶段 = 2 小时) ================= */
+const PHASES = [
+{
+  icon:"🎬", t:"开场 · 破冰", min:5,
+  sub:"欢迎大家进入「盗梦空间」",
+  teach:`
+    <div class="blk"><h4>今天我们要玩一场关于「说话」的游戏</h4>
+      <p>接下来的两小时,你们会被分成 5–6 个小组,每组 6–7 人、共用一块屏幕,完成一个叫 <b>《盗梦空间》</b> 的任务:</p>
+      <p>—— 把<b>整副梦境卡（第一套 29 张 / 第二套 31 张，小组端设置页任选其一）</b>按顺序排好：<b>每张画和下一张之间都有逻辑关系</b>,全组一起把这条关系链找出来。但每张卡只有<b>持有者本人能看</b>,不能展示、不能拍照,<b>只能靠嘴描述</b>。</p>
+    </div>
+    <div class="blk"><h4>先玩 30 秒:说出你看到的世界</h4>
+      <p>请每组<b>随便指定一件物品</b>(手机、水杯、笔),用<b>一句话</b>描述给全组,让组员闭眼想象——然后睁开眼看看和实物差多少。</p>
+      <p>你会发现:同一个东西,每个人脑中的画面都不一样。</p></div>`,
+  notes:"开场节奏要快:30 秒组内建队(选组长/记录员/操作员),立刻抛第一个小实验,制造第一波笑声。不要先讲理论。"
+},
+{
+  icon:"🧠", t:"主题导入 · 沟通为什么会失真", min:15,
+  sub:"编码 → 通道 → 解码:三个会漏水的水龙头",
+  teach:`
+    <div class="blk"><h4>① 沟通不是「我说了」,是「他懂了」</h4>
+      <p>经典模型(编码-解码):</p>
+      <table><tr><th>环节</th><th>实际发生的事</th></tr>
+      <tr><td><b>编码</b></td><td>你脑中的画面 → 选出一些词（你以为是全部）</td></tr>
+      <tr><td><b>通道</b></td><td>声音穿过教室（背景噪音、别人插话）</td></tr>
+      <tr><td><b>解码</b></td><td>对方用<b>自己的</b>词汇表把词还原成画面（≠你的画面）</td></tr>
+      <tr><td><b>反馈</b></td><td>复述确认——大多数沟通失败,是这一步直接缺席</td></tr></table>
+      <p>公式:<b>理解的画面 = 我想说的 × 词汇重叠度 × 注意力 × 反馈修正</b>。任何一项打折,信息就漏。</p>
+    </div>
+    <div class="blk"><h4>② 共同经验区:为什么「大致那个蓝的东西」是灾难</h4>
+      <p>两个人经验重叠的部分越多,同一个词还原出的画面越接近。<b>抽象词</b>(好看、大概、那个)的重叠度最低;<b>可核对的具体词</b>(方位、颜色、数量、顺序)重叠度最高。</p>
+      <p>所以今天的卡片描述,就是一场「把抽象词全部换成具体词」的实战。</p>
+    </div>
+    <div class="blk"><h4>③ 小组微活动(3 分钟)</h4>
+      <p>组内分享:<b>你最近一次被误解的经历</b>——当时漏掉的是哪个环节(没说清?没听到?没确认?)</p>
+    </div>`,
+  notes:"提问优先于讲授:先问「谁有过被误解的经历」,再落到模型。控制在 15 分钟内,别恋战,实验环节才是主菜。"
+},
+{
+  icon:"📜", t:"规则说明 · 盗梦空间", min:5,
+  sub:"只许看、不许说它是什么——只能描述它长什么样",
+  teach:`
+    <div class="blk"><h4>游戏规则</h4>
+      <p>1️⃣ 全组共用一整副梦境卡(<b>第一套 29 张 / 第二套 31 张</b>,在小组端设置页选择)。目标:把卡排出正确顺序——<b>每张画之间都有逻辑关系</b>,顺着这条关系链排。</p>
+      <p>2️⃣ 卡牌随机发给每人 <b>2–7 张</b>(随牌组与人数而定),<b>只有本人能看</b>——不能给别人看,不能拍照,不能偷偷比划内容。</p>
+      <p>3️⃣ 只能<b>口头描述</b>:它长什么样(主体、颜色、方位、数量、细节)。</p>
+      <p>4️⃣ 全组共同决定每张卡的<b>位置</b>,由操作员点到屏幕上的序列里(插入式,后面的卡自动后移;已放的卡可整张移动或放回)。</p>
+    </div>
+    <div class="blk"><h4>组内角色建议(30 秒内定好)</h4>
+      <table><tr><th>角色</th><th>职责</th></tr>
+      <tr><td>操作员 ×1</td><td>拖动卡槽、提交</td></tr>
+      <tr><td>描述者 ×N</td><td>轮流口述自己卡上的内容</td></tr>
+      <tr><td>记录员 ×1</td><td>记下「描述协议」和关键卡的特征</td></tr>
+      <tr><td>计时员 ×1</td><td>盯倒计时,提醒节奏</td></tr></table>
+    </div>
+    <div class="blk"><h4>操作:打开小组端</h4>
+      <p>每组电脑打开 <b>盗梦空间_小组端.html</b>,填好组名与成员 → 选牌组 → 「开始发牌」→ 按屏幕逐个分发实体卡(其他人转头 🃏)。</p>
+    </div>`,
+  notes:"重点强调:违反「不许展示」等于全组任务失败——这是本游戏的灵魂。提醒分发环节要自觉,主持人此时巡场。"
+},
+{
+  icon:"🔍", t:"示范 · 一张卡的三层信息", min:5,
+  sub:"坏示范 vs 好示范",
+  teach:`
+    <div class="blk"><h4>坏示范 😵</h4>
+      <p>「我这张挺好看的,蓝蓝的,中间有个东西,底下还有点白点……大概在第 10 张附近吧?」</p>
+      <p>——抽象、无序、没有可核对的信息。</p>
+    </div>
+    <div class="blk"><h4>好示范 🤩(固定顺序:方位 → 主体 → 细节 → 数量)</h4>
+      <p>「竖版卡。背景上蓝下紫。正中一个六边形,转了约 30 度。六边形里有一个月亮符号。左下角有 3 个白点,右上角有字母 C。」</p>
+      <p>——每一句都可核对,听者能画出草图。</p>
+    </div>
+    <div class="blk"><h4>60 秒小练习</h4>
+      <p>各组选一人,用「好示范」的格式描述<b>自己手上任意一张卡</b>,组员闭眼想象;说完后由本人确认:「像不像?」</p>
+    </div>`,
+  notes:"演示时请一位学生站起来描述他的卡,主持人当场按「好示范」的顺序帮他重述一遍,对比效果会非常明显。"
+},
+{
+  icon:"🎴", t:"主局 · 发牌与分发实体卡", min:8,
+  sub:"DM 按屏幕逐个分发，无倒计时",
+  teach:`
+    <div class="blk"><h4>开始发牌(任选一套牌组:第一套 29 张 / 第二套 31 张)</h4>
+      <p>小组端选好<b>牌组</b> → 「开始发牌」→ 按成员逐个分发:牌面<b>先盖住,确认后再翻开</b>,每张卡标着<b>该成员自己的内部编号(1、2、3…)</b>。</p>
+      <p>🃏 DM 照屏幕把<b>实体卡</b>发给对应成员 → 点「下一位」;<b>没有倒计时</b>,发完最后一位点「开始排序」。</p>
+      <p>📝 提醒成员记住「哪张实体卡是第几号」——之后全组用「某成员·第几号」来指代。</p>
+      <p>⚠️ 分发时<b>其他成员转头</b>,只看自己那几张;不许拍照。</p>
+    </div>
+    <div class="blk"><h4>守梦誓约(全体跟读)</h4>
+      <p>「<b>我不展示、不拍照、不偷看;我只用嘴,把梦说清楚。</b>」</p>
+    </div>`,
+  notes:"分发节奏由 DM 控制,不用抢时间;发完各组统一点「开始排序」,同时启动计时,保证公平。"
+},
+{
+  icon:"⏳", t:"主局 · 口述与排序", min:40,
+  sub:"40 分钟,把整副梦拼成一条线",
+  teach:`
+    <div class="blk"><h4>进行中提示(可随时口头播放)</h4>
+      <p>· 「说得清 ≠ 听得懂——请对方<b>复述一遍</b>再放卡。」</p>
+      <p>· 「先说<b>方位</b>再讲细节;数量永远是最好核对的信息。」</p>
+      <p>· 「有分歧的卡先放一边,别让一张卡拉住全组。」</p>
+      <p>· 「剩下 10 分钟:先保证<b>所有槽都填上</b>,再优化顺序。」</p>
+    </div>
+    <div class="blk"><h4>🃏 局中忘了自己的牌?</h4>
+      <p>小组端右上角「<b>复查手牌</b>」:选成员 → <b>先盖住、确认后再翻开</b>(与开局发牌同一形式,已放上板的卡会标出)。须在 <b>DM 的指引下</b>使用,查看时其他成员转头。</p>
+    </div>`,
+  notes:"这一阶段主持人最忙:巡场 + 提醒剩余时间。倒计时最后 5 分钟统一播报。"
+},
+{
+  icon:"🌅", t:"提交 · 揭晓", min:5,
+  sub:"梦醒时分:分数怎么来的",
+  teach:`
+    <div class="blk"><h4>计分公式(大屏公示)</h4>
+      <table><tr><th>项</th><th>分值</th></tr>
+      <tr><td>相邻正确对(最多 28 / 30 对,随牌组)</td><td>每对 +2</td></tr>
+      <tr><td>完全命中(放对位置)</td><td>每张 +1</td></tr>
+      <tr><td>用时奖励(≤35 分钟)</td><td>+10(≤45 分钟 +5)</td></tr></table>
+      <p>各组点「提交排序」→ 自动揭晓 → 点「导出成绩单」,把总分报给主持人。</p>
+    </div>`,
+  notes:"先让各组自己看揭晓动画(留 1 分钟惊呼),再收分数。收分时让每组派代表喊出自己的分数,仪式感拉满。"
+},
+{
+  icon:"🏆", t:"组间对标 · 排行榜", min:5,
+  sub:"把分数填进右侧排行榜",
+  teach:`
+    <div class="blk"><h4>公布排名</h4>
+      <p>主持人把各组总分填入右侧「组间排行榜」→ <b>按每行右侧按钮选对该组的牌组(29 张 / 31 张,决定满分)</b> → 柱状图按<b>得分率</b>自动生长(不同牌组的组也能公平比较) → 大声宣布前三名。</p>
+      <p>额外荣誉(看导出成绩单):</p>
+      <p>🎯 <b>最准之梦</b>:相邻正确对最高的组</p>
+      <p>⚡ <b>最快之梦</b>:用时最短的组</p>
+    </div>`,
+  notes:"颁奖词尽量具体:「第 3 组用 24 分钟排出了 21 对相邻正确——平均每 70 秒锁定一对。」"
+},
+{
+  icon:"🪞", t:"复盘工作坊", min:25,
+  sub:"4 个问题,从事实到行动",
+  teach:`
+    <div class="blk"><h4>组内讨论(10 分钟,4F 框架)</h4>
+      <table><tr><th>层次</th><th>问题</th></tr>
+      <tr><td><b>Facts</b> 事实</td><td>哪张卡最难描述?为什么?当时谁的话起了决定作用?</td></tr>
+      <tr><td><b>Feelings</b> 感受</td><td>什么时候最挫败?什么时候最爽?</td></tr>
+      <tr><td><b>Findings</b> 发现</td><td>哪种描述顺序/词汇最有效?你们的「描述协议」是怎么形成的?</td></tr>
+      <tr><td><b>Futures</b> 行动</td><td>下次小组协作,你们要写进「组规」的一条沟通约定是什么?</td></tr></table>
+    </div>
+    <div class="blk"><h4>抽组分享(10 分钟)+ 教师总结(5 分钟)</h4>
+      <p>用右侧「随机点名」抽 2–3 组分享。教师收束回沟通模型:<b>编码要具体、通道要复述、解码要核对、反馈要即说即做</b>。</p>
+    </div>`,
+  notes:"这是全场最值钱的 25 分钟——游戏只是证据,讨论才是学习。严禁主持人替学生总结,先让各组说,最后只补一句模型回扣。"
+},
+{
+  icon:"✨", t:"总结 · 颁奖", min:7,
+  sub:"带走三句话",
+  teach:`
+    <div class="blk"><h4>今天请带走</h4>
+      <p>1️⃣ <b>你以为你说清楚了,和你真的说清楚了,是两件事。</b></p>
+      <p>2️⃣ <b>具体词救场:方位、颜色、数量、顺序。</b></p>
+      <p>3️⃣ <b>复述确认,是最便宜的纠错。</b></p>
+      <p>—— 祝各位在下一个「梦境」里,说话都有人听懂。🌙</p>
+    </div>
+    <div class="blk"><h4>收尾仪式</h4>
+      <p>🏆 冠军组颁奖 + 全场合影(记得让各组展示他们的屏幕/成绩单)。</p>
+    </div>`,
+  notes:"以彩带+合影收尾,发一张「一句话行动卡」让每个人写下一个沟通习惯(可选打印)。"
+}
+];
+
+/* ================= 状态 ================= */
+let state = {
+  idx: 0,
+  sound: true,
+  timer: { left: 5*60, running: false },
+  scores: [
+    {name:"第 1 组", score:0, deck:1},{name:"第 2 组", score:0, deck:1},{name:"第 3 组", score:0, deck:1},
+    {name:"第 4 组", score:0, deck:1},{name:"第 5 组", score:0, deck:1},{name:"第 6 组", score:0, deck:1}
+  ],
+  sessionStart: Date.now()
+};
+let endTs = null, tId = null, AC = null;
+
+function save(){ try{ localStorage.setItem(LS, JSON.stringify({idx:state.idx, scores:state.scores})); }catch(e){} }
+function loadSaved(){ try{ const s = localStorage.getItem(LS); return s? JSON.parse(s):null; }catch(e){ return null; } }
+function toast(m, ms=2400){ const t=$("#toast"); t.textContent=m; t.classList.add("on"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("on"),ms); }
+
+/* 音效 */
+function ac(){ if(!AC){ try{ AC=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return AC; }
+function beep(f=700,d=.07,ty="square",v=.05,w=0){ if(!state.sound) return; const c=ac(); if(!c) return;
+  const t=c.currentTime+w, o=c.createOscillator(), g=c.createGain();
+  o.type=ty; o.frequency.value=f; g.gain.setValueAtTime(v,t);
+  g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g); g.connect(c.destination);
+  o.start(t); o.stop(t+d+.02); }
+const sfxTick=()=>beep(1000,.03,"square",.03);
+const sfxAlarm=()=>{beep(880,.12,"square",.06);beep(880,.12,"square",.06,.16);};
+const sfxWin=()=>[523,659,784,1047,1319].forEach((f,i)=>beep(f,.32,"triangle",.05,i*.11));
+const sfxSpin=()=>[400,500,650,800].forEach((f,i)=>beep(f,.08,"square",.04,i*.1));
+
+/* ================= 渲染：阶段导航 + 舞台 ================= */
+function renderRail(){
+  const box = $("#railBox");
+  box.innerHTML = "";
+  PHASES.forEach((p,i)=>{
+    const d = document.createElement("div");
+    d.className = "pitem" + (i===state.idx? " cur":"") + (i<state.idx? " done":"");
+    d.innerHTML = `<span class="ico">${p.icon}</span><span><div class="nm">${p.t}</div><div class="mn">${p.min} 分钟</div></span>`;
+    d.onclick = ()=> gotoPhase(i);
+    box.appendChild(d);
+  });
+  $("#phaseNo").textContent = (state.idx+1) + "/" + PHASES.length;
+}
+function renderStage(){
+  const p = PHASES[state.idx];
+  $("#stageTitle").textContent = `${p.icon} ${p.t}`;
+  $("#stageSub").textContent = p.sub;
+  $("#teachBox").innerHTML = p.teach;
+  $("#notesText").textContent = p.notes;
+  $("#notesBox").open = false;
+  $("#prevBtn").disabled = state.idx === 0;
+  $("#nextBtn").disabled = state.idx === PHASES.length-1;
+  state.timer.left = p.min*60;
+  state.timer.running = false;
+  pausTimers(); renderTimer(); save();
+}
+function gotoPhase(i){
+  if(i<0 || i>=PHASES.length) return;
+  state.idx = i; renderRail(); renderStage();
+  beep(520,.06,"triangle",.04);
+}
+$("#prevBtn").onclick = ()=> gotoPhase(state.idx-1);
+$("#nextBtn").onclick = ()=> gotoPhase(state.idx+1);
+
+/* ================= 计时器 ================= */
+function fmt(s){ s=Math.max(0,Math.floor(s)); const m=Math.floor(s/60), ss=s%60;
+  return String(m).padStart(2,"0")+":"+String(ss).padStart(2,"0"); }
+function renderTimer(){
+  const t = $("#timerBig");
+  t.textContent = fmt(state.timer.left);
+  t.classList.toggle("warn", state.timer.running && state.timer.left<=60 && state.timer.left>10);
+  t.classList.toggle("danger", state.timer.running && state.timer.left<=10);
+  // 计时模式同步(大数字)
+  const td = $("#tmDigits");
+  if(td){
+    td.textContent = fmt(state.timer.left);
+    td.classList.toggle("warn", state.timer.running && state.timer.left<=60 && state.timer.left>10);
+    td.classList.toggle("danger", state.timer.running && state.timer.left<=10);
+    $("#tmStage").textContent = PHASES[state.idx] ? `${PHASES[state.idx].icon} ${PHASES[state.idx].t}` : "";
+  }
+}
+function startTimers(){
+  if(state.timer.running) return;
+  state.timer.running = true;
+  endTs = Date.now() + state.timer.left*1000;
+  tId = setInterval(()=>{
+    state.timer.left = Math.max(0,(endTs - Date.now())/1000);
+    if(state.timer.left<=10 && state.timer.left>0) sfxTick();
+    if(state.timer.left<=0){ sfxAlarm(); state.timer.running=false; clearInterval(tId); }
+    renderTimer();
+  }, 250);
+  beep(660,.06,"triangle",.04);
+}
+function pausTimers(){ state.timer.running=false; clearInterval(tId); }
+$("#tStart").onclick = startTimers;
+$("#tPause").onclick = ()=>{ pausTimers(); renderTimer(); };
+$("#tReset").onclick = ()=>{ pausTimers(); state.timer.left = PHASES[state.idx].min*60; renderTimer(); };
+$("#tMinus").onclick = ()=>{ state.timer.left = Math.max(0,state.timer.left-60); if(state.timer.running) endTs -= 60000; renderTimer(); };
+$("#tPlus").onclick  = ()=>{ state.timer.left += 60; if(state.timer.running) endTs += 60000; renderTimer(); };
+
+/* ================= 计时模式(纯大数字) ================= */
+function enterTimerMode(){ $("#timerMode").classList.remove("hidden"); renderTimer(); }
+function exitTimerMode(){ $("#timerMode").classList.add("hidden"); }
+$("#timerModeBtn").onclick = enterTimerMode;
+$("#tmExit").onclick = exitTimerMode;
+$("#tmStart").onclick = startTimers;
+$("#tmPause").onclick = ()=>{ pausTimers(); renderTimer(); };
+$("#tmReset").onclick = ()=>{ pausTimers(); state.timer.left = PHASES[state.idx].min*60; renderTimer(); };
+$("#tmMinus").onclick = ()=>{ state.timer.left = Math.max(0,state.timer.left-60); if(state.timer.running) endTs -= 60000; renderTimer(); };
+$("#tmPlus").onclick  = ()=>{ state.timer.left += 60; if(state.timer.running) endTs += 60000; renderTimer(); };
+
+/* 总进度时钟(整节课) */
+setInterval(()=>{
+  const el = Math.floor((Date.now()-state.sessionStart)/1000);
+  $("#totalClock").textContent = fmt(el);
+}, 1000);
+
+/* ================= 排行榜（每组可选 29/31 张，按「得分÷满分」的百分比比较） ================= */
+const LB_MAX = deck => (deck===2 ? 101 : 95); // 29 张满分 95、31 张满分 101
+function renderLB(){
+  const box = $("#lbBox");
+  box.innerHTML = "";
+  const pct = row => Math.min(100, (+row.score||0) / LB_MAX(row.deck) * 100);
+  const sorted = [...state.scores].sort((a,b)=> pct(b)-pct(a));
+  const top = sorted[0];
+  const hasTop = top && (+top.score>0);
+  state.scores.forEach((row,i)=>{
+    const d = document.createElement("div");
+    const isTop = hasTop && row === top;
+    d.className = "lb-row" + (isTop? " top":"");
+    d.innerHTML = `
+      <div style="flex:1;min-width:0">
+        <div class="lb-row">
+          <div class="nm"><input data-i="${i}" data-k="name" value="${escapeAttr(row.name)}" placeholder="组名"></div>
+          <div class="sc"><input data-i="${i}" data-k="score" type="number" value="${+row.score||0}" title="原始总分"></div>
+          <button class="btn small ghost" data-deck="${i}" title="该组用的牌组（决定满分）">${row.deck===2?"31张":"29张"}</button>
+        </div>
+        <div class="lb-bar"><i style="width:${pct(row).toFixed(1)}%"></i></div>
+        <div class="lb-pct">${(+row.score||0)} / ${LB_MAX(row.deck)} · ${pct(row).toFixed(0)}%</div>
+      </div>`;
+    box.appendChild(d);
+  });
+  $$("#lbBox input").forEach(inp=>{
+    inp.oninput = ()=>{
+      const i=+inp.dataset.i, k=inp.dataset.k;
+      state.scores[i][k] = (k==="score")? (+inp.value||0) : inp.value;
+      save();
+      // 条宽/百分比实时刷新（不重渲染以免丢焦点）
+      $$("#lbBox .lb-bar i").forEach((bar,j)=>{ bar.style.width = pct(state.scores[j]).toFixed(1)+"%"; });
+      $$("#lbBox .lb-pct").forEach((el,j)=>{
+        el.textContent = `${(+state.scores[j].score||0)} / ${LB_MAX(state.scores[j].deck)} · ${pct(state.scores[j]).toFixed(0)}%`;
+      });
+    };
+  });
+  $$("#lbBox [data-deck]").forEach(btn=>{
+    btn.onclick = ()=>{
+      const i = +btn.dataset.deck;
+      state.scores[i].deck = (state.scores[i].deck === 2) ? 1 : 2;
+      save(); renderLB();
+    };
+  });
+}
+function escapeAttr(s){ return String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;"); }
+$("#lbClear").onclick = ()=>{ state.scores.forEach((r,i)=>{ r.score=0; r.name="第 "+(i+1)+" 组"; r.deck=1; }); save(); renderLB(); toast("排行榜已清零"); };
+$("#lbConfetti").onclick = ()=>{ confetti(); sfxWin(); };
+
+function confetti(){
+  const box = document.createElement("div"); box.className="confetti";
+  const colors=["#fbbf24","#22d3ee","#8b5cf6","#34d399","#fb7185","#f472b6"];
+  for(let i=0;i<90;i++){ const p=document.createElement("div"); p.className="cf";
+    p.style.left=Math.random()*100+"%"; p.style.background=colors[i%colors.length];
+    p.style.animationDuration=(1.6+Math.random()*1.6)+"s"; p.style.animationDelay=(Math.random()*.5)+"s";
+    box.appendChild(p); }
+  document.body.appendChild(box); setTimeout(()=>box.remove(),4200);
+}
+
+/* ================= 随机点名 ================= */
+let pickBusy = false;
+$("#pickBtn").onclick = ()=>{
+  if(pickBusy) return;
+  const names = $("#rosterBox").value.split(/\n+/).map(s=>s.trim()).filter(Boolean);
+  if(!names.length){ toast("名单是空的"); return; }
+  pickBusy = true;
+  const mask = document.createElement("div"); mask.className="modal-mask";
+  mask.innerHTML = `<div class="modal"><h2>🎯 天选时刻</h2>
+    <div class="slot-name" id="pickName">…</div>
+    <div class="row" style="justify-content:center"><button class="btn primary" id="pickOk">就是你了!</button></div></div>`;
+  document.body.appendChild(mask);
+  let n=0;
+  const roll = setInterval(()=>{
+    $("#pickName").textContent = names[Math.floor(Math.random()*names.length)];
+    sfxSpin(); n++;
+    if(n>=14){
+      clearInterval(roll);
+      const fin = names[Math.floor(Math.random()*names.length)];
+      $("#pickName").textContent = fin;
+      sfxWin(); confetti();
+    }
+  }, 100);
+  mask.querySelector("#pickOk").onclick = ()=>{ clearInterval(roll); mask.remove(); pickBusy=false; };
+};
+
+/* ================= 其他控制 ================= */
+$("#soundBtn").onclick = ()=>{ state.sound=!state.sound; $("#soundBtn").textContent = state.sound? "🔊 音效":"🔇 静音"; };
+$("#fsBtn").onclick = ()=>{ if(!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); };
+document.addEventListener("keydown", e=>{
+  if(e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+  const tmOn = !$("#timerMode").classList.contains("hidden");
+  if(tmOn){
+    if(e.key === "Escape"){ exitTimerMode(); return; }
+    if(e.code === "Space"){ e.preventDefault(); state.timer.running ? (pausTimers(), renderTimer()) : startTimers(); }
+    return; // 计时模式下屏蔽方向键，防止误切阶段改表
+  }
+  if(e.key === "ArrowRight") gotoPhase(state.idx+1);
+  if(e.key === "ArrowLeft") gotoPhase(state.idx-1);
+  if(e.code === "Space"){ e.preventDefault(); state.timer.running? (pausTimers(), renderTimer()) : startTimers(); }
+});
+
+/* ================= 启动 ================= */
+window.addEventListener("load", ()=>{
+  const saved = loadSaved();
+  if(saved){ state.idx = saved.idx ?? 0;
+    if(saved.scores) state.scores = saved.scores.map(r=>({name:r.name, score:+r.score||0, deck: r.deck===2?2:1}));
+  }
+  renderRail(); renderStage(); renderLB();
+});
+</script>
+</body>
+</html>
